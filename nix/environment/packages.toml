@@ -1,0 +1,19 @@
+# Written by PiGit. Add packages on the Machines page; hand edits are kept.
+format = 1
+index = "https://releases.nixos.org/nixpkgs/nixpkgs-26.11pre873211.8edc0c72e3a3/packages.json.br"
+
+packages = [
+  "gh",
+  "git",
+  "jq",
+  "ripgrep",
+]
+
+agents = [
+  "codex",
+]
+
+unfree = []
+
+[vars]
+RUST_BACKTRACE = "1"
