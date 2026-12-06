@@ -1,16 +1,23 @@
-# Written by PiGit. Add packages on the Machines page; hand edits are kept.
-format = 1
-index = "https://releases.nixos.org/nixpkgs/nixpkgs-26.11pre873211.8edc0c72e3a3/packages.json.br"
-
+# What a workspace's environment starts with, when PiGit gives a workspace
+# one. PiGit copies these lists into the workspace's env/packages.toml once,
+# beside its own flake.nix; after that the workspace's file is the one to
+# change, on the Machines page or by hand, and everyone in the workspace
+# gets it. Your own packages, for you alone, go in home/packages.toml.
 packages = [
   "gh",
   "git",
   "jq",
+  "nodejs_22",
+  "python313",
   "ripgrep",
+  "rustup",
+  "uv",
 ]
 
 agents = [
+  "claude-code",
   "codex",
+  "pi",
 ]
 
 unfree = []

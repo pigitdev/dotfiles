@@ -1,0 +1,15 @@
+# Packages your home installs for you, on every machine you add, whatever
+# workspace a session runs in. They never change a workspace's files, so no
+# one else gets them. In a workspace's dev shell they come after the
+# workspace's own packages on PATH: where both have a command, the
+# workspace's runs.
+#
+# Names are nixpkgs attributes, as on search.nixos.org. An agent's CLI is not
+# listed here; agents/ installs it.
+packages = [
+  "jq",
+  "ripgrep",
+]
+
+# Packages here whose licence is not free, allowed by name.
+unfree = []

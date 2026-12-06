@@ -19,10 +19,13 @@
   outputs =
     { nixpkgs, home-manager, ... }:
     let
+      spec = builtins.fromTOML (builtins.readFile ./home/packages.toml);
       pkgs = import nixpkgs {
         system = builtins.currentSystem;
-        # Claude Code's licence is not free; allowed by name, nothing else is
-        config.allowUnfreePredicate = p: builtins.elem (nixpkgs.lib.getName p) [ "claude-code" ];
+        # allowed by name only: Claude Code, and what home/packages.toml
+        # lists as unfree
+        config.allowUnfreePredicate =
+          p: builtins.elem (nixpkgs.lib.getName p) ([ "claude-code" ] ++ (spec.unfree or [ ]));
       };
     in
     {

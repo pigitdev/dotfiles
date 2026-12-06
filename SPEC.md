@@ -22,16 +22,16 @@ dotfiles/
 │   └── index.sh             once, when a machine is added
 ├── nix/
 │   ├── index.sh             installs Nix, when you press Install beside it
-│   └── environment/         the flake a workspace's environment starts from
-│       ├── flake.nix
-│       └── packages.toml
+│   └── environment/
+│       └── packages.toml    what a new workspace environment starts with
 ├── agents/
 │   ├── index.sh             installs any agent's CLI
 │   └── claude-code.sh       installs one agent, instead of index.sh
 ├── flake.nix                a Home Manager configuration named pigit
 ├── flake.lock
 ├── home/
-│   └── home.nix             packages, the agents' instructions and skills
+│   ├── home.nix             the agents' instructions and skills
+│   └── packages.toml        your own packages, on every machine
 ├── skills/
 │   └── match-commit-style/
 │       └── SKILL.md         read by home.nix for each agent
@@ -45,8 +45,8 @@ files under it, so it could not read `skills/` or `AGENTS.md` from `home/`.
 
 Every folder is optional. What a repository leaves out comes from the one it
 builds on (§3), and in the end from pigitdev/dotfiles. A person who knows no
-Nix changes `skills/`, `AGENTS.md` and the scripts; `home.nix` is there for
-whoever wants more.
+Nix changes `skills/`, `AGENTS.md`, the scripts and the two
+`packages.toml`; `home.nix` is there for whoever wants more.
 
 ## 1. Which script runs
 
@@ -172,7 +172,49 @@ A fork that declares an agent's `settings` should also set
 it the settings file is a read-only link, and a choice made inside the agent
 cannot be saved.
 
-## 5. Where it comes from, and how it reaches a machine
+## 5. Packages: the workspace's and yours
+
+A session gets packages from two places, and a dotfiles repository feeds
+both.
+
+| | The workspace's | Yours |
+| --- | --- | --- |
+| File | `env/packages.toml` in the workspace | `home/packages.toml` in your dotfiles |
+| Who gets them | Everyone whose sessions use the workspace | You, on every machine you add |
+| Installed by | The workspace's environment, a dev shell | Your home, by Home Manager |
+| Changed | On the Machines page, or in the workspace by hand | In your dotfiles |
+| On `PATH` in a session | First | After the workspace's |
+
+**The workspace's.** A workspace's `env/` holds `flake.nix`, `flake.lock` and
+`packages.toml`. `flake.nix` is always PiGit's own, which reads
+`packages.toml`; dotfiles never supply it, so PiGit can keep changing its
+channel and updating its packages. When PiGit gives a workspace an
+environment, `packages.toml` starts from the dotfiles'
+`nix/environment/packages.toml`, from the person who gives it one. That file
+has the keys `packages`, `agents`, `unfree` and `[vars]`, and PiGit adds
+`format` and its package `index`. It is copied once: afterwards the
+workspace's file is its own, and changing the dotfiles changes no workspace
+that has an environment. Along `extends`, the nearest
+`nix/environment/packages.toml` is used whole, never joined, because what it
+lists reaches everyone in the workspace. An organisation's dotfiles so give
+its workspaces their baseline.
+
+**Yours.** `home/packages.toml` has `packages` and `unfree`, both lists of
+nixpkgs attribute names (`fd`, `python313Packages.black`). The home installs
+them, so they change no file of a workspace and no one else gets them. They
+are on `PATH` in every session, inside a workspace's dev shell and outside
+any; where the workspace has the same command, the workspace's runs. Along
+`extends` the lists are joined: the organisation's first, then yours, in the
+one resolved file PiGit sends. A name nixpkgs lacks stops the home with
+"home/packages.toml names fd2, which nixpkgs does not have." An agent's CLI
+is never listed here; `agents/` installs it.
+
+An example. Acme's workspace environment lists `nodejs_22` and
+`postgresql_16`. Kofi's `home/packages.toml`, which extends Acme's dotfiles,
+adds `httpie` and `fd`. Kofi's sessions in that workspace have all four. Ama,
+in the same workspace, has Acme's two and whatever her own home lists.
+
+## 6. Where it comes from, and how it reaches a machine
 
 - You choose it once, in Preferences: a repository link, which PiGit reads at
   one commit, or a folder on this computer. Neither is ever read from a
@@ -188,7 +230,7 @@ cannot be saved.
 - Each step's line names the file it runs (`acme/dotfiles · setup/index.sh`)
   and can show its text before it runs.
 
-## 6. In PiGit
+## 7. In PiGit
 
 - Preferences, Devices: one row for the dotfiles, with the repository and its
   commit, or the folder, and under it the file each step resolves to, from
@@ -201,20 +243,26 @@ cannot be saved.
 - PiGit carries its own copy of pigitdev/dotfiles at the commit it was
   released with, so setting up a machine never waits on GitHub for it.
 
-## 7. Open
+## 8. Open
 
 - PiGit writes its own files for a session on a machine, such as the tools a
   thread gives its agent. Before format 1 is fixed, check that none of them
   is a file `programs.claude-code` or `programs.codex` keeps read-only.
 - A first apply downloads nixpkgs and builds the home; how long that takes
   on a small server is to be measured.
+- The machine daemon reads the login environment once, when it starts. A
+  home that changes `PATH`, or the first package a machine's profile gets
+  before `PATH` names it, reaches sessions only after the daemon restarts;
+  PiGit should restart it after a first apply, once no session runs.
 - `extends` for the home: Home Manager composes modules, so a person's
   `home.nix` could import the organisation's instead of replacing it. Format
   1 replaces `flake.nix` and `home/` whole; importing is for later.
 
-## 8. Not in format 1
+## 9. Not in format 1
 
 - Running a step on a schedule, or on every connect.
+- Taking a package of the organisation's out of your own list, or out of a
+  workspace's: yours only adds.
 - Secrets. A script reads them where it would anyway; PiGit's secrets stay
   in its own store.
 - Windows and macOS machines. The scripts are POSIX sh on Linux, and the

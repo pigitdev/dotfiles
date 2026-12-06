@@ -16,10 +16,11 @@ of your own; [SPEC.md](SPEC.md) is the format, for a fork.
 | [`nix/index.sh`](nix/index.sh) | You press Install beside Nix. | Says the version of Nix already there, or runs nixos.org's installer with flakes on and numtide's cache trusted. `sudo` asks for its password in the terminal PiGit shows. |
 | [`agents/index.sh`](agents/index.sh) | You press Install beside an agent the machine lacks. | Installs Claude Code, Codex or Pi into your own Nix profile, from [numtide's llm-agents.nix](https://github.com/numtide/llm-agents.nix). |
 | [`setup/index.sh`](setup/index.sh) | Once, after PiGit first connects to a machine. | Nothing, here. A fork writes what its machines need. |
-| [`flake.nix`](flake.nix), [`home/home.nix`](home/home.nix) | After setup. | A [Home Manager](https://github.com/nix-community/home-manager) home: a few tools, and each agent's instructions and skills. |
+| [`flake.nix`](flake.nix), [`home/home.nix`](home/home.nix) | After setup. | A [Home Manager](https://github.com/nix-community/home-manager) home: your packages, and each agent's instructions and skills. |
+| [`home/packages.toml`](home/packages.toml) | Read by the home. | Packages for you alone, on every machine you add, in every workspace's sessions. |
 | [`AGENTS.md`](AGENTS.md) | Read by the home. | Becomes `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md`. |
 | [`skills/`](skills) | Read by the home. | Each folder becomes a skill in `~/.claude/skills/` and `~/.codex/skills/`. |
-| [`nix/environment/`](nix/environment) | Written once into a workspace's `env` folder when you give a workspace an environment. | The dev shell's flake, and the `packages.toml` PiGit edits for it. |
+| [`nix/environment/packages.toml`](nix/environment/packages.toml) | Copied once into a workspace's `env/packages.toml` when you give a workspace an environment. | What everyone in that workspace starts with. The workspace's file is changed after that, not this one. |
 | [`.pigit/dotfiles.toml`](.pigit/dotfiles.toml) | Read by PiGit. | Names these dotfiles and says what they build on. |
 | [`pigit/install.sh`](pigit/install.sh) | Never by PiGit. It is the installer at `https://pigit.dev/install.sh`, which you run. | Downloads PiGit's current build, checks it against its published SHA-256 and installs it under your home folder. |
 
@@ -62,7 +63,10 @@ yours extends, and in the end from this one. Some examples:
 
 - Your agents' instructions: edit `AGENTS.md`.
 - A skill: add `skills/<name>/SKILL.md`.
-- Packages on every machine: add them to `home.packages` in `home/home.nix`.
+- Packages for yourself, on every machine: add them to `home/packages.toml`.
+  They never change a workspace, so no one else gets them.
+- Packages a new workspace starts with, for everyone in it: edit
+  `nix/environment/packages.toml`.
 - One agent installed your way: add `agents/claude-code.sh`; the others keep
   `agents/index.sh`.
 - Your organisation's base: keep its repository, and point yours at it with
