@@ -64,7 +64,7 @@ fixed by PiGit: `claude-code`, `codex` and `pi` for agents.
 | Nix | `nix/` | You press Install beside Nix | none |
 | Setup | `setup/` | Once, after PiGit first connects to a machine; again when the script changed | none |
 | Home | `flake.nix`, `home/` | After setup, and when the repository's commit changed | none: Home Manager, not a script |
-| Agent | `agents/` | You press Install beside an agent the machine lacks, and the home does not provide it | the agent's package |
+| Agent | `agents/` | You press Install beside an agent the machine lacks, where no workspace environment provides it (§5) | the agent's package |
 
 ## 2. How a script runs
 
@@ -103,9 +103,6 @@ extends = "github:acme/dotfiles@8c1e0f2"
 
 [setup]
 interactive = true          # it runs sudo, so it gets a terminal
-
-[home]
-agents = ["claude-code", "codex"]   # the agents home.nix installs itself
 ```
 
 | Key | Type | Rule |
@@ -115,7 +112,6 @@ agents = ["claude-code", "codex"]   # the agents home.nix installs itself
 | `extends` | string | `github:owner/repo@commit`, or a Git URL with `@commit`. A commit, never a branch. At most four repositories in a chain |
 | `[setup] interactive` | bool | The setup script gets a terminal. Default false |
 | `[nix] interactive` | bool | Default true: the Nix installer asks for sudo |
-| `[home] agents` | array | Agents the home installs, from `claude-code`, `codex`, `pi`. For these, Install applies the home instead of running `agents/`, so one package is never in the profile twice |
 
 The file is optional. A repository with none is format 1, extends
 pigitdev/dotfiles, and uses each folder's defaults. pigitdev/dotfiles
@@ -144,13 +140,13 @@ nix run home-manager/<pinned commit> -- switch -b pigit-backup --impure \
 - `flake.lock` pins nixpkgs and Home Manager, so every machine gets the same
   home from the same commit.
 
-pigitdev's `home.nix` points both agents at the repository's own files and
-leaves their CLIs to `agents/`:
+The home configures the agents and never installs them (§5). pigitdev's
+`home.nix` points both at the repository's own files:
 
 ```nix
 programs.claude-code = {
   enable = true;
-  package = null;          # agents/ installs the CLI
+  package = null;          # never the home's: §5
   context = ../AGENTS.md;  # ~/.claude/CLAUDE.md
   skills = ../skills;      # ~/.claude/skills/<name>/
 };
@@ -162,17 +158,16 @@ programs.codex = {
 };
 ```
 
-A fork that would rather install an agent from the home sets its `package`
-and lists it under `[home] agents`. `claude-code` is not free, so
-`flake.nix` builds `pkgs` with `config.allowUnfreePredicate` naming it,
-instead of Home Manager's template's `legacyPackages`.
+`package` stays `null` in a fork too. An agent's CLI in the home would be a
+second copy beside the one `agents/` or an environment installs, and Nix
+refuses two packages that put the same command in one profile.
 
 A fork that declares an agent's `settings` should also set
 `mutableSettings = true`, which merges them into a writable file. Without
 it the settings file is a read-only link, and a choice made inside the agent
 cannot be saved.
 
-## 5. Packages: the workspace's and yours
+## 5. Packages and agents' CLIs
 
 A session gets packages from two places, and a dotfiles repository feeds
 both.
@@ -213,6 +208,21 @@ An example. Acme's workspace environment lists `nodejs_22` and
 `postgresql_16`. Kofi's `home/packages.toml`, which extends Acme's dotfiles,
 adds `httpie` and `fd`. Kofi's sessions in that workspace have all four. Ama,
 in the same workspace, has Acme's two and whatever her own home lists.
+
+**An agent's CLI** comes from exactly one place for a session:
+
+| The session runs | Its agent's CLI comes from | Installed by |
+| --- | --- | --- |
+| In a workspace whose environment lists the agent | The environment's `agents` | Building the workspace's dev shell |
+| On a machine with no such environment, as quick add sets up | Your Nix profile | `agents/`, when you press Install |
+| Anywhere | Never your home | |
+
+A machine that got an agent from `agents/` and later a workspace
+environment with the same agent has two copies; the environment's is first
+on `PATH`, so it runs, and the profile's stays for sessions outside that
+workspace. `home/packages.toml` names no agent's CLI: the home stops with
+"home/packages.toml names codex, an agent's CLI, which agents/ or a
+workspace's environment installs."
 
 ## 6. Where it comes from, and how it reaches a machine
 

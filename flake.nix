@@ -22,10 +22,8 @@
       spec = builtins.fromTOML (builtins.readFile ./home/packages.toml);
       pkgs = import nixpkgs {
         system = builtins.currentSystem;
-        # allowed by name only: Claude Code, and what home/packages.toml
-        # lists as unfree
-        config.allowUnfreePredicate =
-          p: builtins.elem (nixpkgs.lib.getName p) ([ "claude-code" ] ++ (spec.unfree or [ ]));
+        # allowed by name only: what home/packages.toml lists as unfree
+        config.allowUnfreePredicate = p: builtins.elem (nixpkgs.lib.getName p) (spec.unfree or [ ]);
       };
     in
     {
