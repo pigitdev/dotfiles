@@ -1,0 +1,8 @@
+# What PiGit runs on a machine when you choose no dotfiles of your own.
+# A fork keeps this file and changes what it wants; see SPEC.md.
+format = 1
+name = "PiGit"
+description = "Nix, the agents' CLIs, and a home with their instructions and skills."
+
+[nix]
+interactive = true

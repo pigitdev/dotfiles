@@ -1,73 +1,99 @@
 # PiGit dotfiles
 
-The scripts and Nix files PiGit runs on your computers, kept in the open so
-you can read them before they run.
+What PiGit runs on a computer you add to it, kept in the open so you can read
+it before it runs, and fork it to make your own.
 
 PiGit is a Git client with an agent pane. When you add a machine to it, a
 server you reach over ssh, PiGit can install Nix there, install an agent's
-command-line tool, and build an environment for a workspace. Each of those
-is one of the files below. PiGit carries its own copy of each file and runs
-that copy; nothing is downloaded from this repository when you press a
-button.
+command-line tool, and set up the home your agents work in. Each of those is
+a folder here. This repository is what PiGit uses when you choose no dotfiles
+of your own; [SPEC.md](SPEC.md) is the format, for a fork.
 
 ## What is here
 
-| File | When PiGit runs it | What it does |
+| Path | When PiGit runs it | What it does |
 | --- | --- | --- |
-| [`install/pigit.sh`](install/pigit.sh) | Never by itself. It is the installer at `https://pigit.dev/install.sh`, which you run. | Downloads PiGit's current build, checks it against its published SHA-256 and installs it under your home folder. |
-| [`install/nix.sh`](install/nix.sh) | On a machine, when you press Install beside Nix. | Says the version of Nix already there, or runs nixos.org's installer with flakes on and numtide's cache trusted. `sudo` asks for its password in the terminal PiGit shows. |
-| [`install/agent.sh`](install/agent.sh) | On a machine, when you press Install beside an agent it lacks. | Installs Claude Code, Codex or Pi into your own Nix profile there, from [numtide's llm-agents.nix](https://github.com/numtide/llm-agents.nix). |
-| [`nix/environment/flake.nix`](nix/environment/flake.nix) | Written once into a workspace's `env` folder when you give the workspace an environment. | A dev shell with the packages, agents and variables that `packages.toml` lists. PiGit writes no other Nix code. |
-| [`nix/environment/packages.toml`](nix/environment/packages.toml) | An example of the file beside that flake. | The only file PiGit edits for an environment. |
+| [`nix/index.sh`](nix/index.sh) | You press Install beside Nix. | Says the version of Nix already there, or runs nixos.org's installer with flakes on and numtide's cache trusted. `sudo` asks for its password in the terminal PiGit shows. |
+| [`agents/index.sh`](agents/index.sh) | You press Install beside an agent the machine lacks. | Installs Claude Code, Codex or Pi into your own Nix profile, from [numtide's llm-agents.nix](https://github.com/numtide/llm-agents.nix). |
+| [`setup/index.sh`](setup/index.sh) | Once, after PiGit first connects to a machine. | Nothing, here. A fork writes what its machines need. |
+| [`flake.nix`](flake.nix), [`home/home.nix`](home/home.nix) | After setup. | A [Home Manager](https://github.com/nix-community/home-manager) home: a few tools, and each agent's instructions and skills. |
+| [`AGENTS.md`](AGENTS.md) | Read by the home. | Becomes `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md`. |
+| [`skills/`](skills) | Read by the home. | Each folder becomes a skill in `~/.claude/skills/` and `~/.codex/skills/`. |
+| [`nix/environment/`](nix/environment) | Written once into a workspace's `env` folder when you give a workspace an environment. | The dev shell's flake, and the `packages.toml` PiGit edits for it. |
+| [`.pigit/dotfiles.toml`](.pigit/dotfiles.toml) | Read by PiGit. | Names these dotfiles and says what they build on. |
+| [`pigit/install.sh`](pigit/install.sh) | Never by PiGit. It is the installer at `https://pigit.dev/install.sh`, which you run. | Downloads PiGit's current build, checks it against its published SHA-256 and installs it under your home folder. |
 
-## How the scripts run
+## How they run
 
-Each script runs as you, in your login shell on the machine, in a terminal
-PiGit shows or on a line that says what is running. None of them is run as
-root by PiGit; the Nix installer asks for `sudo` itself.
+Each script runs as you, in your login shell on the machine, from this
+repository's folder there. PiGit runs none of them as root; the Nix installer
+asks for `sudo` itself.
 
-`install/agent.sh` reads two variables that PiGit sets before it:
+PiGit sets these before a script runs:
 
 | Variable | Value |
 | --- | --- |
-| `PIGIT_PACKAGE` | `claude-code`, `codex` or `pi` |
-| `PIGIT_UNFREE` | `1` for a package whose licence is not free, which today is `claude-code` |
+| `PIGIT_STEP` | `nix`, `setup` or `agent` |
+| `PIGIT_ITEM` | For an agent, `claude-code`, `codex` or `pi` |
+| `PIGIT_UNFREE` | `1` for an agent whose licence is not free, which today is `claude-code` |
 
 A package that is not free is allowed for that one command, with
 `NIXPKGS_ALLOW_UNFREE=1` and `--impure`. Nothing else on the machine is
-allowed by it.
+allowed by it. The agent script passes `--accept-flake-config`, so Nix takes
+the cache settings llm-agents.nix declares without asking about them; an
+account Nix does not trust is told they were left out, and builds from
+source.
 
-The agent script passes `--accept-flake-config`, so Nix takes the cache
-settings llm-agents.nix declares without asking six questions about them. An
-account Nix does not trust is told the settings were left out, and builds
-from source.
+The home is applied with Home Manager, as you:
+
+```sh
+nix run home-manager -- switch -b pigit-backup --impure --flake .#pigit
+```
+
+A file already in your home that Home Manager did not write is moved aside
+to `<file>.pigit-backup`, never overwritten. Each apply is a generation you
+can go back to.
+
+## Making your own
+
+Fork this repository, or start an empty one with a `.pigit/dotfiles.toml`,
+and change what you want. A folder you leave out comes from the repository
+yours extends, and in the end from this one. Some examples:
+
+- Your agents' instructions: edit `AGENTS.md`.
+- A skill: add `skills/<name>/SKILL.md`.
+- Packages on every machine: add them to `home.packages` in `home/home.nix`.
+- One agent installed your way: add `agents/claude-code.sh`; the others keep
+  `agents/index.sh`.
+- Your organisation's base: keep its repository, and point yours at it with
+  `extends` in `.pigit/dotfiles.toml`.
+
+PiGit reads your dotfiles only from the repository or folder you choose in
+its Preferences, at one commit, and never from a project you open. A newer
+commit is shown to you with what changed, not taken.
+
+## Running one yourself
+
+```sh
+sh nix/index.sh
+PIGIT_ITEM=codex sh agents/index.sh
+PIGIT_ITEM=claude-code PIGIT_UNFREE=1 sh agents/index.sh
+```
 
 ## What PiGit installs of itself on a machine
 
 Connecting to a machine uploads PiGit's own executable over ssh, checks its
 SHA-256 there before it is put in place, keeps it at `~/.local/bin/pigit`
-and starts it as a systemd user service, `pigit-daemon.service`. That is
-done by PiGit's own code and not by a script in this repository, because the
-script carries the digest of the build it installs.
+and starts it as a systemd user service, `pigit-daemon.service`. That is done
+by PiGit's own code and not by a script here, because the script carries the
+digest of the build it installs.
 
-## Running one yourself
+## Status
 
-```sh
-# Nix, as PiGit would install it
-sh install/nix.sh
-
-# Codex, into your Nix profile
-PIGIT_PACKAGE=codex sh install/agent.sh
-
-# Claude Code, whose licence is not free
-PIGIT_PACKAGE=claude-code PIGIT_UNFREE=1 sh install/agent.sh
-```
-
-## Changes
-
-A change to a script here is a change to what PiGit runs, so each one comes
-with the PiGit release that carries it. Open an issue to report a problem
-with a script.
+PiGit carries its own copy of `nix/index.sh` and `agents/index.sh` and runs
+that copy; nothing is downloaded from here when you press Install. The setup
+step, the home and choosing your own dotfiles are proposed in
+[SPEC.md](SPEC.md) and not yet in a release.
 
 ## Licence
 

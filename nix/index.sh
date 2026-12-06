@@ -1,3 +1,7 @@
+# Installs Nix for this account's machine, with flakes on and numtide's
+# cache trusted, from nixos.org's installer, or says the version already
+# there. PiGit runs this in a terminal when you press Install beside Nix;
+# sudo asks for its password there.
 set -eu
 if [ -x /nix/var/nix/profiles/default/bin/nix ]; then
   exec /nix/var/nix/profiles/default/bin/nix --version

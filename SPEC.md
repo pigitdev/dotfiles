@@ -28,16 +28,20 @@ dotfiles/
 ├── agents/
 │   ├── index.sh             installs any agent's CLI
 │   └── claude-code.sh       installs one agent, instead of index.sh
+├── flake.nix                a Home Manager configuration named pigit
+├── flake.lock
 ├── home/
-│   ├── flake.nix            a Home Manager configuration named pigit
-│   ├── flake.lock
-│   └── home.nix             packages, git, the agents' settings
+│   └── home.nix             packages, the agents' instructions and skills
 ├── skills/
-│   └── review-pr/
+│   └── match-commit-style/
 │       └── SKILL.md         read by home.nix for each agent
 ├── AGENTS.md                read by home.nix as each agent's instructions
 └── README.md
 ```
+
+The home's `flake.nix` is at the root, not in `home/`: the repository reaches
+a machine as a plain folder, and a flake in a plain folder reads only the
+files under it, so it could not read `skills/` or `AGENTS.md` from `home/`.
 
 Every folder is optional. What a repository leaves out comes from the one it
 builds on (§3), and in the end from pigitdev/dotfiles. A person who knows no
@@ -59,7 +63,7 @@ fixed by PiGit: `claude-code`, `codex` and `pi` for agents.
 | --- | --- | --- | --- |
 | Nix | `nix/` | You press Install beside Nix | none |
 | Setup | `setup/` | Once, after PiGit first connects to a machine; again when the script changed | none |
-| Home | `home/` | After setup, and when the repository's commit changed | none: Home Manager, not a script |
+| Home | `flake.nix`, `home/` | After setup, and when the repository's commit changed | none: Home Manager, not a script |
 | Agent | `agents/` | You press Install beside an agent the machine lacks, and the home does not provide it | the agent's package |
 
 ## 2. How a script runs
@@ -78,8 +82,6 @@ fixed by PiGit: `claude-code`, `codex` and `pi` for agents.
   | `PIGIT_DOTFILES` | The repository's folder on the machine |
   | `PIGIT_VERSION` | The version of PiGit running there |
 
-  `PIGIT_PACKAGE`, which install/agent.sh reads today, stays as a second name
-  for `PIGIT_ITEM` in format 1.
 - Exit 0 is done. Any other exit is a failure, and the step's line keeps the
   script's last line as its reason.
 - Run again safely. PiGit runs setup again when its text changed, so a script
@@ -116,20 +118,23 @@ agents = ["claude-code", "codex"]   # the agents home.nix installs itself
 | `[home] agents` | array | Agents the home installs, from `claude-code`, `codex`, `pi`. For these, Install applies the home instead of running `agents/`, so one package is never in the profile twice |
 
 The file is optional. A repository with none is format 1, extends
-pigitdev/dotfiles, and uses each folder's defaults.
+pigitdev/dotfiles, and uses each folder's defaults. pigitdev/dotfiles
+itself extends nothing.
 
 ## 4. The home
 
-`home/` is a standalone Home Manager flake with one configuration,
-`homeConfigurations.pigit`. PiGit applies it as you, with no root:
+The root `flake.nix` is a standalone Home Manager flake with one
+configuration, `homeConfigurations.pigit`, whose module is `home/home.nix`.
+PiGit applies it as you, with no root:
 
 ```sh
 nix run home-manager/<pinned commit> -- switch -b pigit-backup --impure \
-  --flake "$PIGIT_DOTFILES/home#pigit"
+  --flake "$PIGIT_DOTFILES#pigit"
 ```
 
-- `--impure` lets one configuration serve every account: `home.nix` reads
-  `USER` and `HOME` from the environment rather than naming a person.
+- `--impure` lets one configuration serve every account and system:
+  `home.nix` reads `USER` and `HOME` from the environment rather than naming
+  a person, and `flake.nix` builds for `builtins.currentSystem`.
 - Home Manager links what it manages into the home from the Nix store. A file
   already there that it did not write stops it with "Existing file … would be
   clobbered", unless `-b` is given; PiGit passes `-b pigit-backup`, so such a
@@ -139,40 +144,33 @@ nix run home-manager/<pinned commit> -- switch -b pigit-backup --impure \
 - `flake.lock` pins nixpkgs and Home Manager, so every machine gets the same
   home from the same commit.
 
-The template's `home.nix` points both agents at the repository's own files:
+pigitdev's `home.nix` points both agents at the repository's own files and
+leaves their CLIs to `agents/`:
 
 ```nix
-{ config, pkgs, lib, ... }:
-let
-  user = builtins.getEnv "USER";
-in {
-  home.username = user;
-  home.homeDirectory = builtins.getEnv "HOME";
-  home.stateVersion = "26.11";
-  programs.home-manager.enable = true;
-
-  home.packages = with pkgs; [ git ripgrep jq gh ];
-
-  programs.claude-code = {
-    enable = true;
-    context = ../AGENTS.md;          # ~/.claude/CLAUDE.md
-    skills = ../skills;              # ~/.claude/skills/<name>/
-    mutableSettings = true;          # Claude Code still writes its own settings
-  };
-  programs.codex = {
-    enable = true;
-    context = ../AGENTS.md;          # ~/.codex/AGENTS.md
-    skills = ../skills;              # ~/.codex/skills/<name>/
-    mutableSettings = true;
-  };
-}
+programs.claude-code = {
+  enable = true;
+  package = null;          # agents/ installs the CLI
+  context = ../AGENTS.md;  # ~/.claude/CLAUDE.md
+  skills = ../skills;      # ~/.claude/skills/<name>/
+};
+programs.codex = {
+  enable = true;
+  package = null;
+  context = ../AGENTS.md;  # ~/.codex/AGENTS.md
+  skills = ../skills;      # ~/.codex/skills/<name>/
+};
 ```
 
-`claude-code` is not free, so `flake.nix` builds `pkgs` with
-`config.allowUnfreePredicate` naming it, instead of the template's
-`legacyPackages`. `mutableSettings` merges the declared settings into a
-writable `settings.json`; without it the file is a read-only link, and a
-choice made inside the agent cannot be saved.
+A fork that would rather install an agent from the home sets its `package`
+and lists it under `[home] agents`. `claude-code` is not free, so
+`flake.nix` builds `pkgs` with `config.allowUnfreePredicate` naming it,
+instead of Home Manager's template's `legacyPackages`.
+
+A fork that declares an agent's `settings` should also set
+`mutableSettings = true`, which merges them into a writable file. Without
+it the settings file is a read-only link, and a choice made inside the agent
+cannot be saved.
 
 ## 5. Where it comes from, and how it reaches a machine
 
@@ -210,9 +208,9 @@ choice made inside the agent cannot be saved.
   is a file `programs.claude-code` or `programs.codex` keeps read-only.
 - A first apply downloads nixpkgs and builds the home; how long that takes
   on a small server is to be measured.
-- `extends` for `home/`: Home Manager composes modules, so a person's
+- `extends` for the home: Home Manager composes modules, so a person's
   `home.nix` could import the organisation's instead of replacing it. Format
-  1 replaces the folder whole; importing is for later.
+  1 replaces `flake.nix` and `home/` whole; importing is for later.
 
 ## 8. Not in format 1
 
