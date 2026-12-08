@@ -14,7 +14,7 @@ of your own; [SPEC.md](SPEC.md) is the format, for a fork.
 | Path | When PiGit runs it | What it does |
 | --- | --- | --- |
 | [`nix/index.sh`](nix/index.sh) | You press Install beside Nix. | Says the version of Nix already there, or runs nixos.org's installer with flakes on and numtide's cache trusted. `sudo` asks for its password in the terminal PiGit shows. |
-| [`agents/index.sh`](agents/index.sh) | You press Install beside an agent the machine lacks. | Installs Claude Code, Codex or Pi into your own Nix profile, from [numtide's llm-agents.nix](https://github.com/numtide/llm-agents.nix). |
+| [`agents/index.sh`](agents/index.sh) | You press Install beside an agent the machine lacks. | Installs Claude Code, Codex or Pi into your own Nix profile, from [numtide's llm-agents.nix](https://github.com/numtide/llm-agents.nix). For Codex on Ubuntu 23.10 or later, where AppArmor holds back the user namespaces its sandbox needs, it first installs bubblewrap and Ubuntu's `bwrap-userns-restrict` profile with `sudo`. |
 | [`setup/index.sh`](setup/index.sh) | Once, after PiGit first connects to a machine. | Nothing, here. A fork writes what its machines need. |
 | [`flake.nix`](flake.nix), [`home/home.nix`](home/home.nix) | After setup. | A [Home Manager](https://github.com/nix-community/home-manager) home: your packages, and each agent's instructions and skills. |
 | [`home/packages.toml`](home/packages.toml) | Read by the home. | Packages for you alone, on every machine you add, in every workspace's sessions. |
@@ -27,8 +27,9 @@ of your own; [SPEC.md](SPEC.md) is the format, for a fork.
 ## How they run
 
 Each script runs as you, in your login shell on the machine, from this
-repository's folder there. PiGit runs none of them as root; the Nix installer
-asks for `sudo` itself.
+repository's folder there. PiGit runs none of them as root; the Nix installer,
+and Codex's install where Ubuntu's AppArmor needs a profile for its sandbox,
+ask for `sudo` themselves.
 
 PiGit sets these before a script runs:
 
