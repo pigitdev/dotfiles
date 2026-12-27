@@ -126,13 +126,13 @@
     "pigit-x86_64-linux": {
       "flake": false,
       "locked": {
-        "narHash": "sha256-NpELkv/TwsQs+s1P73u+B9bIB8Prqy1ndJv4kKMcxQA=",
+        "narHash": "sha256-X9QPHD9zmytfRKn8oZ2TW8y5+PwL6ugWC3FfNnp3yp8=",
         "type": "tarball",
-        "url": "https://releases.pigit.dev/pigit-server/0.3.0-eap.7-c467bb1c9/pigit-server-x86_64-linux.tar.xz"
+        "url": "https://releases.pigit.dev/pigit-server/0.3.0-eap.7-5cd471191/pigit-server-x86_64-linux.tar.xz"
       },
       "original": {
         "type": "tarball",
-        "url": "https://releases.pigit.dev/pigit-server/0.3.0-eap.7-c467bb1c9/pigit-server-x86_64-linux.tar.xz"
+        "url": "https://releases.pigit.dev/pigit-server/0.3.0-eap.7-5cd471191/pigit-server-x86_64-linux.tar.xz"
       }
     },
     "root": {
