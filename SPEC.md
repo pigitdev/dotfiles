@@ -26,6 +26,7 @@ dotfiles/
 │       └── packages.toml    what a new workspace environment starts with
 ├── agents/
 │   ├── index.sh             installs any agent's CLI
+│   ├── bot.nix              the programs of a team's bot, on its server
 │   └── claude-code.sh       installs one agent, instead of index.sh
 ├── flake.nix                a Home Manager configuration named pigit
 ├── flake.lock
@@ -215,6 +216,7 @@ in the same workspace, has Acme's two and whatever her own home lists.
 | --- | --- | --- |
 | In a workspace whose environment lists the agent | The environment's `agents` | Building the workspace's dev shell |
 | On a machine with no such environment, as quick add sets up | Your Nix profile | `agents/`, when you press Install |
+| On a team's server, as the team's bot | `agents/bot.nix`, pinned by `flake.lock` | `sudo pigit-accounts bot setup` |
 | Anywhere | Never your home | |
 
 A machine that got an agent from `agents/` and later a workspace

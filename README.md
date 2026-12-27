@@ -15,6 +15,7 @@ of your own; [SPEC.md](SPEC.md) is the format, for a fork.
 | --- | --- | --- |
 | [`nix/index.sh`](nix/index.sh) | You press Install beside Nix. | Says the version of Nix already there, or runs nixos.org's installer with flakes on and numtide's cache trusted. `sudo` asks for its password in the terminal PiGit shows. |
 | [`agents/index.sh`](agents/index.sh) | You press Install beside an agent the machine lacks. | Installs Claude Code, Codex or Pi into your own Nix profile, from [numtide's llm-agents.nix](https://github.com/numtide/llm-agents.nix). For Codex on Ubuntu 23.10 or later, where AppArmor holds back the user namespaces its sandbox needs, it first installs bubblewrap and Ubuntu's `bwrap-userns-restrict` profile with `sudo`. |
+| [`agents/bot.nix`](agents/bot.nix) | You run `sudo pigit-accounts bot setup` on a team's server, and a few times a day after that. | Adds Git, Claude Code, Codex, PiGit and Snout to the home, for the team's bot. `flake.lock` says which version of each. |
 | [`setup/index.sh`](setup/index.sh) | Once, after PiGit first connects to a machine. | Nothing, here. A fork writes what its machines need. |
 | [`flake.nix`](flake.nix), [`home/home.nix`](home/home.nix) | After setup. | A [Home Manager](https://github.com/nix-community/home-manager) home: your packages, and each agent's instructions and skills. |
 | [`home/packages.toml`](home/packages.toml) | Read by the home. | Packages for you alone, on every machine you add, in every workspace's sessions. |
