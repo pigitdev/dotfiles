@@ -22,7 +22,7 @@
     llm-agents.url = "github:numtide/llm-agents.nix";
     # PiGit and Snout, as PiGit publishes them for servers
     pigit-x86_64-linux = {
-      url = "https://releases.pigit.dev/pigit-server/0.3.0-eap.7-7eb8463e0/pigit-server-x86_64-linux.tar.xz";
+      url = "https://releases.pigit.dev/pigit-server/0.3.0-eap.7-45fdc9953/pigit-server-x86_64-linux.tar.xz";
       flake = false;
     };
   };
